@@ -51,3 +51,4 @@ Repository: https://github.com/vermavikki/MerryChristmas
 ## Video Credit
 
 All credit for the video belongs to its respective original owner(s). This project only provides the open-source code for rendering video as live ASCII art in the browser.
+Thanks
