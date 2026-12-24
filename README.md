@@ -3,7 +3,7 @@
 A real-time browser ASCII video player built with **Next.js (App Router)**, **TypeScript**, and **Tailwind CSS**. It converts video frames into live **RGB Color** or **Monochrome** ASCII art directly in the browser using native `<video>` and `<canvas>` APIs.
 
 Repository: https://github.com/vermavikki/MerryChristmas
-
+Live: https://merry-christmas2027.vercel.app/
 ## Features
 
 - **Live Color & Monochrome ASCII:** Toggle between full-color RGB ASCII and warm monochrome (`#f0dccd`) ASCII in real time.
