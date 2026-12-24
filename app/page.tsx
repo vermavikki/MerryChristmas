@@ -18,7 +18,7 @@ export default function HomePage() {
 
         <section className="relative min-h-0 w-full flex-1">
           <AsciiRenderer
-            src="/Korean/wganda.mp4"
+            src="/video/vvvvv.mp4"
             cols={110}
             fontSize={11}
             ramp=" .:-=+*#%@"

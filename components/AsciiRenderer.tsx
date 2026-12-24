@@ -323,6 +323,20 @@ export default function AsciiRenderer({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const objectUrlRef = useRef<string | null>(null);
+
+  const [customSrc, setCustomSrc] = useState<{ url: string; name: string } | null>(
+    null
+  );
+  const [isDragging, setIsDragging] = useState(false);
+
+  const activeSrc = customSrc ? customSrc.url : src;
+  const activeLabel = customSrc
+    ? customSrc.name
+    : src.startsWith("/")
+      ? `public${src}`
+      : src;
 
   const [videoState, setVideoState] = useState<"loading" | "ready" | "error">(
     "loading"
@@ -442,7 +456,16 @@ export default function AsciiRenderer({
     lumHistoryRef.current = [];
     prevIndicesRef.current = null;
     introStartRef.current = null;
-  }, [src]);
+  }, [activeSrc]);
+
+  useEffect(() => {
+    return () => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+    };
+  }, []);
 
   // Build DPR-scaled monochrome and white-mask glyph sprites immediately and after fonts settle.
   useEffect(() => {
@@ -928,7 +951,7 @@ export default function AsciiRenderer({
         window.cancelAnimationFrame(rafId);
       }
     };
-  }, [src]);
+  }, [activeSrc]);
 
   const handleReplayIntro = useCallback(() => {
     const video = videoRef.current;
@@ -973,6 +996,37 @@ export default function AsciiRenderer({
       return ((current + 90) % 360) as VideoRotation;
     });
   }, [defaultRotate]);
+
+  const loadVideoFile = useCallback((file: File | undefined) => {
+    if (!file) return;
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+    }
+    const nextUrl = URL.createObjectURL(file);
+    objectUrlRef.current = nextUrl;
+    setVideoState("loading");
+    setCustomSrc({ url: nextUrl, name: file.name });
+  }, []);
+
+  const handleFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      loadVideoFile(e.target.files?.[0]);
+      e.target.value = "";
+    },
+    [loadVideoFile]
+  );
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setIsDragging(false);
+      const file = e.dataTransfer.files?.[0];
+      if (file && (file.type.startsWith("video/") || /\.(mp4|webm|mov|m4v|mkv|ogg|avi)$/i.test(file.name))) {
+        loadVideoFile(file);
+      }
+    },
+    [loadVideoFile]
+  );
 
   const handleRetry = useCallback(() => {
     const video = videoRef.current;
@@ -1032,18 +1086,30 @@ export default function AsciiRenderer({
     activeInvert,
   ]);
 
-  const statusPath = src.startsWith("/") ? `public${src}` : src;
-
   return (
     <div
       ref={containerRef}
       style={{ backgroundColor: bg }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={handleDrop}
       className="group relative flex h-full w-full items-center justify-center overflow-hidden select-none"
     >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="video/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+
       {/* Hidden offscreen video keeps hardware decoding active without display:none stalls */}
       <video
         ref={videoRef}
-        src={src}
+        src={activeSrc}
         autoPlay
         loop
         muted
@@ -1070,22 +1136,52 @@ export default function AsciiRenderer({
 
       {videoState === "error" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#050514]/95 px-6 text-center font-mono text-xs text-[#f0dccd]">
-          <p className="text-sm font-medium">Unable to load {src}</p>
+          <p className="text-sm font-medium">Unable to load {activeLabel}</p>
           <p className="text-[#f0dccd]/65">
-            Verify the MP4 asset exists and is readable by your browser.
+            Verify the video format is supported by your browser or choose another file.
           </p>
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="rounded border border-[#f0dccd]/30 bg-[#f0dccd]/10 px-3 py-1.5 text-xs transition hover:bg-[#f0dccd]/20"
-          >
-            Retry stream
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="rounded border border-[#f0dccd]/30 bg-[#f0dccd]/10 px-3 py-1.5 text-xs transition hover:bg-[#f0dccd]/20"
+            >
+              Retry stream
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs transition hover:bg-white/20"
+            >
+              Choose video
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isDragging && (
+        <div className="pointer-events-none absolute inset-3 z-30 flex items-center justify-center rounded-xl border-2 border-dashed border-[#f0dccd]/60 bg-[#050514]/80 font-mono text-xs text-[#f0dccd] backdrop-blur-xs">
+          Drop any video file to play in ASCII
         </div>
       )}
 
       {/* Subtle top-right frosted controls */}
       <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#050514]/65 p-1 opacity-75 backdrop-blur-md transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100">
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          title="Open any video file"
+          aria-label="Open any video file"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-[#f0dccd]/80 transition hover:bg-white/10 hover:text-[#f0dccd]"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            className="h-3.5 w-3.5 fill-none stroke-current"
+            strokeWidth="1.4"
+          >
+            <path d="M2.5 4.5a1 1 0 0 1 1-1h3l1.2 1.5h4.8a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-7Z" />
+          </svg>
+        </button>
         <button
           type="button"
           onClick={handleToggleColor}
@@ -1201,7 +1297,7 @@ export default function AsciiRenderer({
             }`}
           />
           <span className="truncate">
-            ASCII PLAYER: {statusPath} | {activeCols} cols | {fps} fps
+            ASCII PLAYER: {activeLabel} | {activeCols} cols | {fps} fps
           </span>
         </div>
       )}
