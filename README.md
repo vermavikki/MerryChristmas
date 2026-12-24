@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MerryChristmas — Live ASCII Video Player
+
+A real-time browser ASCII video player built with **Next.js (App Router)**, **TypeScript**, and **Tailwind CSS**. It converts video frames into live **RGB Color** or **Monochrome** ASCII art directly in the browser using native `<video>` and `<canvas>` APIs.
+
+Repository: https://github.com/vermavikki/MerryChristmas
+
+## Features
+
+- **Live Color & Monochrome ASCII:** Toggle between full-color RGB ASCII and warm monochrome (`#f0dccd`) ASCII in real time.
+- **Smooth Controls:** Top-right controls for **RGB/MONO**, **Rotate (0°/90°/180°/270°)**, **Replay Intro**, **Play/Pause**, and **Sound On/Off**.
+- **Deterministic 5s Intro Reveal:** Cells pop in smoothly over the first 5 seconds.
+- **Live Tuning Drawer:** Append `?tune=1` to the URL (e.g. `http://localhost:3000/?tune=1`) to adjust `cols`, `gamma`, `sharpen`, contrast percentiles, `cropY`, `fit`, `invert`, `color`, and `rotate`, then copy the generated JSX props.
 
 ## Getting Started
 
-First, run the development server:
+1. **Install dependencies:**
+   ```bash
+   pnpm install
+   ```
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+2. **Run the development server:**
+   ```bash
+   pnpm dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. **Build for production:**
+   ```bash
+   pnpm build
+   pnpm start
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How to Use Your Own Video
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Place your `.mp4` file inside `public/Korean/` (or anywhere under `public/`).
+2. Update the `src` prop in `app/page.tsx`:
+   ```tsx
+   <AsciiRenderer
+     src="/Korean/wganda.mp4"
+     cols={110}
+     fontSize={11}
+     ramp=" .:-=+*#%@"
+     bg="#050514"
+     ink="#f0dccd"
+     introSeconds={5.0}
+     color
+   />
+   ```
+3. *(Optional)* Open `/?tune=1` in the browser to fine-tune contrast, sharpness, and framing, then click **Copy Props** to paste the settings back into `app/page.tsx`.
 
-## Learn More
+## Video Credit
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All credit for the video belongs to its respective original owner(s). This project only provides the open-source code for rendering video as live ASCII art in the browser.
