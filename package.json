@@ -11,7 +11,8 @@
   "dependencies": {
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "shiki": "^4.8.2"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
